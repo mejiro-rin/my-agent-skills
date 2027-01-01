@@ -1,6 +1,8 @@
 ---
 name: go-test-description
 description: 编写或整理 Go 测试时，为每个测试项补充准确的中文场景、意义、参数作用和断言说明。
+metadata:
+  version: "0.1.0"
 ---
 
 # Go 测试中文描述
