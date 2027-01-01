@@ -1,0 +1,62 @@
+name: Release Skill
+
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: Skill 目录名
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-skill-${{ inputs.skill }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Validate skills
+        run: python3 scripts/validate_skills.py
+
+      - name: Prepare release
+        id: prepare
+        env:
+          SKILL: ${{ inputs.skill }}
+        run: |
+          version=$(python3 scripts/prepare_skill_release.py "$SKILL" version)
+          tag="$SKILL/v$version"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "Tag already exists: $tag" >&2
+            exit 1
+          fi
+          python3 scripts/prepare_skill_release.py "$SKILL" notes > "$RUNNER_TEMP/release-notes.md"
+          git archive --format=zip --prefix="$SKILL/" "HEAD:skills/$SKILL" > "$RUNNER_TEMP/$SKILL-$version.zip"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create tag and GitHub Release
+        env:
+          SKILL: ${{ inputs.skill }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" "$RUNNER_TEMP/$SKILL-$VERSION.zip" \
+            --verify-tag --latest=false --title "$SKILL v$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"

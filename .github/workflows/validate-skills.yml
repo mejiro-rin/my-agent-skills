@@ -27,3 +27,6 @@ jobs:
 
       - name: Validate skills
         run: python3 scripts/validate_skills.py
+
+      - name: Test release validation
+        run: python3 -m unittest discover -s tests

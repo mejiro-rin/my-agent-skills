@@ -44,6 +44,7 @@ git switch -c fix/go-test-description-assertions
 
 ```bash
 python3 scripts/validate_skills.py
+python3 -m unittest discover -s tests
 ```
 
 若校验失败，修正文件后再提交。修改 Go 测试相关内容时，还应运行目标 Go 项目中最小范围的 `gofmt` 和 `go test`。
@@ -81,3 +82,24 @@ PR 必须说明：
 - README 的 Skill 列表是否需要同步更新，以及已如何更新
 
 合并方式使用 Squash merge，并在合并后删除 topic 分支。合并前应通过自动校验；维护者应为 `main` 启用分支保护，要求 PR 且状态检查通过后才能合并。
+
+## 6. 版本维护
+
+每个 Skill 独立使用 `MAJOR.MINOR.PATCH` 版本号，记录在 `SKILL.md` 的 `metadata.version` 中，使用双引号。版本号描述 Skill 对外用途、输入约定、默认行为和输出约定的变化。
+
+- PATCH 修复错误、澄清说明，保持已有行为兼容。
+- MINOR 增加兼容能力或可选输出。
+- MAJOR 删除已有能力，或不兼容地改变输入、默认行为或输出。
+
+初始版本使用 `0.1.0`。在 `0.x` 阶段可通过 MINOR 表示不兼容变化，并在日志中明确说明。行为稳定后可发布 `1.0.0`。
+
+每个 Skill 的 `CHANGELOG.md` 使用 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 风格。开发期间记录在 `Unreleased` 下，准备发布时整理为 `## [0.2.0] - YYYY-MM-DD` 等版本标题，并同步更新版本号和 README 清单。已发布版本的内容保持不变，后续修复使用新版本。
+
+## 7. 发布 Skill
+
+1. 在 PR 中更新目标 Skill 的版本、日志和 README 版本。运行第 3 节校验，通过后合并到 `main`。
+2. 在 GitHub Actions 中运行 **Release Skill**，分支选择 `main`，输入 Skill 目录名，例如 `code-uml`。
+3. 工作流校验版本和日志，在所选提交创建 `code-uml/v0.1.0` 形式的标签，并创建附带该 Skill ZIP 包的 GitHub Release。
+4. 检查 Release 的说明、标签及 ZIP 内容。其他 Skill 的版本不会随之变化。
+
+工作流需要仓库允许 Actions 使用 `contents: write`，且标签保护规则允许该工作流创建发布标签。已有同名标签时工作流会停止。若标签已推送但创建 Release 失败，先核对标签指向的提交，再从该标签手动创建 Release 并上传对应提交的 ZIP。不要覆盖已发布标签。
